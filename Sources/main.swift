@@ -139,7 +139,7 @@ enum CommandLineTool {
         print("log:                \(AppInfo.logFileURL.path)")
         print("state file:         \(AppInfo.stateFileURL.path) (\(state))")
         print("karabiner installed:\(karabiner.isInstalled ? " yes" : " no")")
-        print("karabiner cli:      \(KarabinerController.cliPath)")
+        print("karabiner cli:      \(karabiner.cliPath ?? "<not found>")")
         print("karabiner config:   \(KarabinerConfig.configURL.path)")
         print("active profile:     \(profile ?? "<not running>")")
         print("core service:       \(karabiner.coreServiceSignature() ?? "<not running>")")

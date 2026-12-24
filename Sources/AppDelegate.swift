@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ensureSupportDirectory()
         NSApp.setActivationPolicy(.accessory)
 
-        pblLog("launching \(AppInfo.name) \(AppInfo.version); karabinerInstalled=\(karabiner.isInstalled)")
+        pblLog("launching \(AppInfo.name) \(AppInfo.version); karabinerInstalled=\(karabiner.isInstalled); cli=\(karabiner.cliPath ?? "none")")
 
         setupStatusItem()
         updateStatusItem()

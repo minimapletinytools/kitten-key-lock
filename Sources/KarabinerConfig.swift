@@ -15,22 +15,47 @@ struct PoohBooLockError: LocalizedError {
 final class KarabinerController {
     static let shared = KarabinerController()
 
-    static let cliPath = "/Library/Application Support/org.pqrs/Karabiner-Elements/bin/karabiner_cli"
-    static let appPath = "/Applications/Karabiner-Elements.app"
+    /// Karabiner-Elements 17.0.0 moved `karabiner_cli` inside the app bundle's
+    /// Helpers directory; older versions installed it under Application Support.
+    static let cliPathCandidates: [String] = {
+        let userAppCLI = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli")
+            .path
+        return [
+            "/Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli",
+            userAppCLI,
+            "/Library/Application Support/org.pqrs/Karabiner-Elements/bin/karabiner_cli"
+        ]
+    }()
+
+    static let appPathCandidates: [String] = {
+        let userApp = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Applications/Karabiner-Elements.app")
+            .path
+        return [
+            "/Applications/Karabiner-Elements.app",
+            userApp
+        ]
+    }()
+
     static let variableName = "pooboolock_locked"
     static let allKeyboardsVariableName = "pooboolock_all"
     static let sequenceFlagNames = ["pooboolock_c", "pooboolock_a", "pooboolock_t"]
     static let ruleMarker = "PoohBooLock: block the built-in keyboard while locked"
 
+    var cliPath: String? {
+        Self.cliPathCandidates.first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+
     var isInstalled: Bool {
-        FileManager.default.isExecutableFile(atPath: Self.cliPath)
+        cliPath != nil
     }
 
     /// Name of the currently selected Karabiner profile, or nil when
     /// Karabiner is not running / not installed.
     func runningProfileName(timeout: TimeInterval = 3) -> String? {
-        guard isInstalled else { return nil }
-        let result = runProcess(Self.cliPath,
+        guard let cliPath else { return nil }
+        let result = runProcess(cliPath,
                                 ["--show-current-profile-name"],
                                 timeout: timeout,
                                 quiet: true)
@@ -58,7 +83,7 @@ final class KarabinerController {
     /// mode == nil means "unlocked". `.builtInOnly` blocks only the built-in
     /// keyboard; `.allKeyboards` blocks every keyboard.
     func setLockMode(_ mode: LockMode?, timeout: TimeInterval = 4) throws {
-        guard isInstalled else {
+        guard let cliPath else {
             throw PoohBooLockError("Karabiner-Elements is not installed (karabiner_cli was not found).")
         }
         var payload: [String: Int] = [
@@ -72,7 +97,7 @@ final class KarabinerController {
               let json = String(data: data, encoding: .utf8) else {
             throw PoohBooLockError("Could not encode the Karabiner variables.")
         }
-        let result = runProcess(Self.cliPath,
+        let result = runProcess(cliPath,
                                 ["--set-variables", json],
                                 timeout: timeout)
         if result.timedOut {
@@ -87,8 +112,10 @@ final class KarabinerController {
     }
 
     func openKarabiner() {
-        guard FileManager.default.fileExists(atPath: Self.appPath) else { return }
-        _ = runProcess("/usr/bin/open", ["-a", Self.appPath], timeout: 3, quiet: true)
+        guard let appPath = Self.appPathCandidates.first(where: { FileManager.default.fileExists(atPath: $0) }) else {
+            return
+        }
+        _ = runProcess("/usr/bin/open", ["-a", appPath], timeout: 3, quiet: true)
     }
 
     var configURL: URL {

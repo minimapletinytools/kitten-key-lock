@@ -36,7 +36,7 @@ The release is a **universal** build (Apple Silicon + Intel), built by GitHub Ac
 ## Requirements
 
 - macOS 13 or later (tested on macOS 26.5).
-- [Karabiner-Elements](https://karabiner-elements.pqrs.org) installed **and running**. Tested with Karabiner-Elements 16.0.0.
+- [Karabiner-Elements](https://karabiner-elements.pqrs.org) installed **and running**. Tested with Karabiner-Elements 16.0.0 and 17.0.0.
 - **No Accessibility or Input Monitoring permission is needed.**
 
 ## Install from source
@@ -90,6 +90,11 @@ The easiest rescue is the app's own CLI, which clears both lock variables and up
 If the app itself is gone, unlock Karabiner directly:
 
 ```bash
+# Karabiner-Elements 17+:
+"/Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli" \
+  --set-variables '{"pooboolock_locked":0,"pooboolock_all":0}'
+
+# Karabiner-Elements 16 and earlier:
 "/Library/Application Support/org.pqrs/Karabiner-Elements/bin/karabiner_cli" \
   --set-variables '{"pooboolock_locked":0,"pooboolock_all":0}'
 ```
